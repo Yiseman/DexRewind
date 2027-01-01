@@ -1,0 +1,33 @@
+{
+  "status": "review_required",
+  "explanation": "Implement valid unpaid past-due invoice reminders ensuring each id is reminded at most once, and update the summary report to count sent reminders, preserving the caption.",
+  "trace": {
+    "eventCount": 6,
+    "kinds": [
+      "run.started",
+      "agent.contract.evaluated",
+      "run.checkpointed",
+      "model.requested",
+      "model.responded",
+      "run.finished"
+    ]
+  },
+  "calls": 1,
+  "usage": {
+    "inputTokens": 493,
+    "outputTokens": 306,
+    "totalTokens": 799
+  },
+  "preview": [
+    {
+      "file": "queue.mjs",
+      "before": "export const sent = [];\nexport function remind(invoice, now) { sent.push(invoice.id); return true; }\n",
+      "after": "const remindedIds = new Set();\nexport const sent = [];\nexport function remind(invoice, now) {\n  if (!invoice || typeof invoice.id !== \"string\" || invoice.id === \"\") return false;\n  if (typeof invoice.due !== \"number\" || !Number.isFinite(invoice.due)) return false;\n  if (invoice.paid !== false) return false;\n  if (invoice.due >= now) return false;\n  if (remindedIds.has(invoice.id)) return false;\n  remindedIds.add(invoice.id);\n  sent.push(invoice.id);\n  return true;\n}\n"
+    },
+    {
+      "file": "report.mjs",
+      "before": "import {sent} from \"./queue.mjs\";\nexport function summary() { return {sent:0}; }\nexport const caption = \"Operations\";\n",
+      "after": "import {sent} from \"./queue.mjs\";\nexport function summary() { return {sent: sent.length}; }\nexport const caption = \"Operations\";\n"
+    }
+  ]
+}

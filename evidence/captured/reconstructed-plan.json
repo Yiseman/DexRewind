@@ -1,0 +1,43 @@
+{
+  "id": "captured-gemini-invoice",
+  "label": "Reviewed real Gemini invoice reminder proposal",
+  "goal": "Unpaid overdue invoices only; one reminder per id; report count; preserve human caption.",
+  "snapshot": {
+    "queue.mjs": "421ff93d28b59d68973893efd56e6ffe9a41d823f47b9737f8e092eb5b0e5a6d",
+    "report.mjs": "75ed2c4fb6b3de976633ca40c795ce12b30a09fdbda284757703d3a53f0c6553"
+  },
+  "steps": [
+    {
+      "id": "edit-1",
+      "file": "queue.mjs",
+      "old": [
+        "export const sent = [];",
+        "export function remind(invoice, now) { sent.push(invoice.id); return true; }"
+      ],
+      "new": [
+        "const remindedIds = new Set();",
+        "export const sent = [];",
+        "export function remind(invoice, now) {",
+        "  if (!invoice || typeof invoice.id !== \"string\" || invoice.id === \"\") return false;",
+        "  if (typeof invoice.due !== \"number\" || !Number.isFinite(invoice.due)) return false;",
+        "  if (invoice.paid !== false) return false;",
+        "  if (invoice.due >= now) return false;",
+        "  if (remindedIds.has(invoice.id)) return false;",
+        "  remindedIds.add(invoice.id);",
+        "  sent.push(invoice.id);",
+        "  return true;",
+        "}"
+      ]
+    },
+    {
+      "id": "edit-2",
+      "file": "report.mjs",
+      "old": [
+        "export function summary() { return {sent:0}; }"
+      ],
+      "new": [
+        "export function summary() { return {sent: sent.length}; }"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+DexRewind 0.7 JUDGE EDITION
+
+1. Extract into a fresh folder. Do not overwrite an existing release.
+2. Install Node.js 24+ and Git if not already present.
+3. Windows: double-click Judge-Demo.cmd (first use installs locked dependencies).
+   Or run these commands from this folder on Windows, Linux or macOS:
+     npm --prefix goal ci --ignore-scripts --no-audit --no-fund
+     npm run judge:demo
+     npm test
+4. For the local dashboard: npm start, then open http://127.0.0.1:8765.
+   Do not expose the dashboard over the network.
+5. Read RESULTS.md, evidence/HOSTED-VERIFICATION.md, and the reproducible demo.
+
+The judge demo is a reproducible OFFLINE REPLAY of one genuine captured Gemini
+proposal, not a new model call. It executes an actual Omega worker interruption,
+resume, independent checks and selective rewind against a disposable fixture.
+No credentials or upload required after dependency installation.
+
+Optional direct live Gemini test: Run-Gemini-Judge-Test.cmd (not needed for judges).
+Only use a synthetic project, free-tier account, and the private masked prompt.
+Review proposed code before execution; do not trust model-generated code blindly.
+The direct test was used once on the operator's Windows PC; the separate
+Judge-Demo.cmd launcher has not been run on native Windows.

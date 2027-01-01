@@ -1,0 +1,76 @@
+✔ Codex wizard requires review and explicit confirmation; project-only config, idempotent (32.239639ms)
+✔ existing local settings and other hooks preserved; backup exact (23.918675ms)
+✔ stale configuration, cancellation, unknown adapter and disabled hooks fail closed (14.383352ms)
+✔ expired preview refuses installation (10.440367ms)
+✔ symlinked configuration directory refused (5.473089ms)
+✔ read-only Omega planner validates novel fixture model proposal; explicit approved execution passes independent check (369.756024ms)
+✔ model proposals cannot target checker, unscoped file, nonexistent hunk or repeated step (19.57339ms)
+✔ clarify output never executes or produces plan; no provider is explicit (7.67122ms)
+✔ stale reviewed proposal fails before any project write or runtime run (7.96313ms)
+✔ proposal preflight rejects a later replacement that invalidates earlier observed evidence (2.051833ms)
+✔ fresh draft-media scenario: real process kill, preserve human caption, resume, independently verify and rewind (3800.427205ms)
+✔ same-line conflict refuses; adjacent distinct full-line human edit survives (74.9167ms)
+✔ multi-turn multi-session feature undo preserves intervening separate feature and independent edit, restart durable (76.455485ms)
+✔ cross-feature overlapping changes conflict; no file changed (31.018629ms)
+✔ feature confirmation stale after user edit refuses every file (36.694392ms)
+✔ unassigned work cannot masquerade as a feature (8.257165ms)
+✔ real Omega unfamiliar structured engineering plan: kill after committed first step, resume, functional acceptance, feature rewind (4204.528019ms)
+✔ independent acceptance failure is not a successful goal even if Omega executed all steps (140.151806ms)
+✔ revision of an interrupted engineering goal: undo partial feature, execute independently checked replacement plan (4140.399609ms)
+✔ one multi-file patch preserves independent human edit; no preview writes; replay blocked (119.770152ms)
+✔ two native tool invocations in same turn group correctly (36.538973ms)
+✔ same-line conflict in second file blocks whole group (46.053347ms)
+✔ stale second file before confirm blocks whole group (35.586209ms)
+✔ unsupported patch after captured tool blocks group (12.928249ms)
+✔ failed post does not produce a reversible group (5.565296ms)
+✔ postcondition mismatch in second file blocks whole group (8.804864ms)
+✔ duplicate events produce one capture (6.801544ms)
+✔ cancelled and expired reviews are single-use (11.003835ms)
+✔ missing post expires, late post cannot backfill (6.406179ms)
+✔ same file sequential edits combine only when continuous (7.513887ms)
+✔ intervening human edit to same file invalidates combination (6.482281ms)
+✔ new turn retains metadata but not old payload, older selection refused (10.252464ms)
+✔ path traversal, shell, creation, symlink, hard link not captured (13.211928ms)
+✔ separate processes correlate native-shaped fixture envelopes; no raw input retained (434.169935ms)
+✔ official Future AGI exporter accepts actual Omega trace and sends metadata-only payload to injected receiver (489.138347ms)
+✔ deterministic recovery code evaluator rejects false pass and accepts exact independent outcome (4.373294ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12828.409339
+✔ revision changes only invalidated fields, maintains unrelated edits (62.623021ms)
+✔ same-field human conflict remains untouched; no misleading downstream repair (14.169555ms)
+✔ human edit to different managed field survives and conflict reported (11.563149ms)
+✔ invalid goal rejected without writes (24.320118ms)
+✔ new goal identical to existing state is a no-op (20.0129ms)
+✔ 100 generated goal changes preserve independent edits, avoid unnecessary writes and converge (572.584757ms)
+✔ undo walks earlier intentions, including baseline, rather than toggling (110.618866ms)
+✔ stale preview rejects after human edit without creating new intent (34.745985ms)
+✔ plan predicts actual change set and flags human dependency conflict (37.648535ms)
+✔ exact undo restores the previous bytes (17.245586ms)
+✔ three-way undo retains unrelated human edit in the very same file (36.591798ms)
+✔ overlapping human edit is not overwritten (49.903732ms)
+✔ stale preview fails closed (42.61686ms)
+✔ scope, credential file, binary and symlink refused (13.694434ms)
+✔ unified gateway: official MCP SDK proposes; UI-only gateway confirms; real Omega trace verifies revision and undo (13201.949949ms)
+✔ project feature approval is restricted to local reviewed dashboard requests (117.927108ms)
+✔ standard MCP client discovers read and propose tools and cannot self-approve (8754.172935ms)
+✔ Omega schema-constrained planner patches only specified fields (134.670624ms)
+✔ ambiguous request pauses with clarification; no state mutation (6.134048ms)
+✔ malformed date rejected even if schema permits a string (10.735037ms)
+✔ independent guard rejects model hallucinated date, unsupported action and contradictions (21.467921ms)
+✔ server previews undo, executes with Omega, preserves human note, and verifies (6198.580209ms)
+✔ server rejects stale preview and unexpected origin (53.108031ms)
+✔ live crash drill commits then kills; revise before actual Omega resume (11107.768755ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24153.830489

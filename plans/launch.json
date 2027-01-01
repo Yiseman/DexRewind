@@ -1,0 +1,9 @@
+{
+  "id": "launch-schedule",
+  "label": "Launch schedule",
+  "goal": "Move Studio X launch to 18 January 2027, keeping other work intact.",
+  "steps": [
+    {"id":"config-date","file":"config.mjs","old":["export const date = '2027-01-11';"],"new":["export const date = '2027-01-18';"]},
+    {"id":"release-copy","file":"release.md","old":["Launch on 2027-01-11."],"new":["Launch on 2027-01-18."]}
+  ]
+}

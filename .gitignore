@@ -1,0 +1,17 @@
+node_modules/
+private/*
+!private/scope.json
+project/.codex/
+project/.claude/
+*.sqlite*
+live-judge-runs/
+.env*
+RECEIPT.json
+UPLOAD-ATTEMPT.txt
+
+.env
+.env.*
+RECEIPT.json
+UPLOAD-ATTEMPT.txt
+*.pem
+*.key

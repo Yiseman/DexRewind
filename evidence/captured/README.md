@@ -1,0 +1,2 @@
+# Captured synthetic proposal
+REVIEW.json contains the original live Gemini proposal and observed usage, with the private trace identifier removed. The before/after code is unchanged. The reconstructed-plan.json is the exact plan used in the independent replay. The offline demo validates both files, performs an actual interruption and resume, runs independent tests, and verifies the selective rewind. Historical raw execution traces and account-specific links are held privately; new runs generate their own trace IDs.

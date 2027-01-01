@@ -1,0 +1,16 @@
+{
+  "name": "dexrewind",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.mjs",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.17.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  }
+}
