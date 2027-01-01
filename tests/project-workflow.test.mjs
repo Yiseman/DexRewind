@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import {strict as a} from 'node:assert';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync,readdirSync,copyFileSync} from 'node:fs';
-import {join} from 'node:path';import {tmpdir} from 'node:os';import {spawn} from 'node:child_process';import {setTimeout as sleep} from 'node:timers/promises';
+import {join} from 'node:path';import {tmpdir} from 'node:os';import {spawn} from 'node:child_process';
+import {waitForCommittedInterruption} from '../app/interruption.mjs';
 import {runProject} from '../app/project-workflow.mjs';import {openStore} from '../app/store.mjs';
 function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'dex-project06-')),root=join(dir,'project'),priv=join(dir,'private'),checks=join(dir,'checks');for(const p of [root,priv,checks])mkdirSync(p,{mode:0o700});
@@ -29,10 +30,11 @@ function fixture(t){
 test('real Omega unfamiliar structured engineering plan: kill after committed first step, resume, functional acceptance, feature rewind',async t=>{
  const x=fixture(t);const script='import{runProject}from '+JSON.stringify(new URL('../app/project-workflow.mjs',import.meta.url).href)+';await runProject(process.argv[1],process.argv[2],process.argv[3],{interruptAfter:"policy"});';
  const child=spawn(process.execPath,['--input-type=module','-e',script,x.dir,x.planFile,x.checker],{stdio:['ignore','ignore','pipe']});let stderr='';child.stderr.on('data',c=>stderr+=c);
- const terminated=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});t.after(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')});
- const runDir=join(x.priv,'project-runs','stock-reservation');const ready=join(runDir,'interrupt-ready');
- for(let i=0;i<600&&!existsSync(ready);i++){if(child.exitCode!==null)throw Error(stderr);await sleep(50)}
- a(existsSync(ready),stderr);a.equal(readFileSync(join(x.root,'policy.mjs'),'utf8'),x.baseline['policy.mjs'].replace('max = 2','max = 4'));
+ const terminated=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});terminated.catch(()=>{});
+ try{
+ const runDir=join(x.priv,'project-runs','stock-reservation');
+ await waitForCommittedInterruption(child,runDir,{diagnostic:()=>stderr});
+ a.equal(readFileSync(join(x.root,'policy.mjs'),'utf8'),x.baseline['policy.mjs'].replace('max = 2','max = 4'));
  a.equal(readFileSync(join(x.root,'inventory.mjs'),'utf8'),x.baseline['inventory.mjs']);
  a(child.kill('SIGKILL'));a.equal(await terminated,'SIGKILL');
  writeFileSync(join(x.root,'policy.mjs'),readFileSync(join(x.root,'policy.mjs'),'utf8').replace('"original"','"human"'));
@@ -43,6 +45,7 @@ test('real Omega unfamiliar structured engineering plan: kill after committed fi
  for(const [name,contents] of Object.entries(x.baseline))a.equal(readFileSync(join(x.root,name),'utf8'),name==='policy.mjs'?contents.replace('"original"','"human"'):contents);
  a.equal(s.status().project.runs[0].status,'history changed / review');
  }finally{s.close()}
+ }finally{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await terminated.catch(()=>{})}}
 });
 test('independent acceptance failure is not a successful goal even if Omega executed all steps',async t=>{
  const x=fixture(t);const r=await runProject(x.dir,x.planFile,x.checker);a.equal(r.ok,false);a.equal(r.output.ok,false);a.notEqual(r.output.exitCode,0);
@@ -51,9 +54,10 @@ test('independent acceptance failure is not a successful goal even if Omega exec
 test('revision of an interrupted engineering goal: undo partial feature, execute independently checked replacement plan',async t=>{
  const x=fixture(t);const script='import{runProject}from '+JSON.stringify(new URL('../app/project-workflow.mjs',import.meta.url).href)+';await runProject(process.argv[1],process.argv[2],process.argv[3],{interruptAfter:"policy"});';
  const child=spawn(process.execPath,['--input-type=module','-e',script,x.dir,x.planFile,x.checker],{stdio:['ignore','ignore','pipe']});
- let stderr='';child.stderr.on('data',c=>stderr+=c);const terminated=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});t.after(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')});
- const ready=join(x.priv,'project-runs','stock-reservation','interrupt-ready');for(let i=0;i<600&&!existsSync(ready);i++){if(child.exitCode!==null)throw Error(stderr);await sleep(50)}
- a(existsSync(ready),stderr);child.kill('SIGKILL');a.equal(await terminated,'SIGKILL');
+ let stderr='';child.stderr.on('data',c=>stderr+=c);const terminated=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});terminated.catch(()=>{});
+ try{
+ const runDir=join(x.priv,'project-runs','stock-reservation');await waitForCommittedInterruption(child,runDir,{diagnostic:()=>stderr});
+ child.kill('SIGKILL');a.equal(await terminated,'SIGKILL');
  const policy=join(x.root,'policy.mjs');writeFileSync(policy,readFileSync(policy,'utf8').replace('"original"','"human"'));
  const s=openStore(x.dir);try{const p=s.previewFeature('stock-reservation');a.equal(p.status,'ready');a.equal(s.confirm(p.id).status,'verified');a.equal(readFileSync(policy,'utf8'),x.baseline['policy.mjs'].replace('"original"','"human"'));}finally{s.close()}
  const rejected=await runProject(x.dir,x.planFile,x.checker,{resume:true});a.equal(rejected.ok,false);a.equal(readFileSync(join(x.root,'inventory.mjs'),'utf8'),x.baseline['inventory.mjs']);
@@ -62,4 +66,5 @@ test('revision of an interrupted engineering goal: undo partial feature, execute
  const revised=join(x.dir,'revised.json');writeFileSync(revised,JSON.stringify(p));const checker=join(x.dir,'checks','acceptance-revised.mjs');
  writeFileSync(checker,`import {strict as a} from 'node:assert';import {reserve} from '../project/inventory.mjs';import {summary} from '../project/report.mjs';import {contact,max} from '../project/policy.mjs';a.equal(max,3);a.equal(contact,'human');const accepted=reserve(8,3),blocked=reserve(8,4);a.deepEqual(accepted,{ok:true,remaining:5});a.deepEqual(blocked,{ok:false,remaining:8});a.deepEqual(summary([accepted,blocked]),{accepted:1,total:2});console.log('PASS: revised goal independently verified');`);
  const result=await runProject(x.dir,revised,checker);a.equal(result.ok,true,JSON.stringify(result));a.match(result.output.output,/revised goal/);
+ }finally{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await terminated.catch(()=>{})}}
 });
