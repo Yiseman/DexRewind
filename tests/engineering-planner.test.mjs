@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {scriptedModel} from '../goal/node_modules/@future-agi/omega-core/dist/testing.js';
 import {proposeEngineeringPlan,readProjectSnapshot,validateProposal} from '../app/engineering-planner.mjs';
 import {runProject} from '../app/project-workflow.mjs';
+import {waitForCommittedInterruption} from '../app/interruption.mjs';
 const before={
  'queue.mjs':'export const queue = [];\nexport function enqueue(id, revision) { queue.push({id, revision}); return queue.length; }\n',
  'status.mjs':'export function ready(expected, observed) { return Boolean(observed); }\nexport const caption = "Original";\n'
@@ -22,14 +23,17 @@ test('proposal preflight rejects a later replacement that invalidates earlier ob
 
 test('fresh draft-media scenario: real process kill, preserve human caption, resume, independently verify and rewind',async t=>{
  const {base,check}=fixture(t);const p=await proposeEngineeringPlan(base,goal,response(steps));const path=join(base,'plan.json');writeFileSync(path,JSON.stringify(p.plan));
- const {spawn,spawnSync}=await import('node:child_process');const baseline=spawnSync(process.execPath,[check],{encoding:'utf8'});a.notEqual(baseline.status,0);a.match(baseline.stderr,/AssertionError/);const {setTimeout:sleep}=await import('node:timers/promises');
+ const {spawn,spawnSync}=await import('node:child_process');const baseline=spawnSync(process.execPath,[check],{encoding:'utf8'});a.notEqual(baseline.status,0);a.match(baseline.stderr,/AssertionError/);
  const source='import {runProject} from '+JSON.stringify(new URL('../app/project-workflow.mjs',import.meta.url).href)+';await runProject(process.argv[1],process.argv[2],process.argv[3],{interruptAfter:"dedupe"});';
- const child=spawn(process.execPath,['--input-type=module','-e',source,base,path,check],{stdio:['ignore','ignore','pipe']});let stderr='';child.stderr.on('data',c=>stderr+=c);t.after(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')});const ended=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});
- const runDir=join(base,'private','project-runs','draft-media'),ready=join(runDir,'interrupt-ready');for(let i=0;i<300&&!existsSync(ready);i++){if(child.exitCode!==null)throw Error(stderr);await sleep(50)}
- a(existsSync(ready),stderr);a.match(readFileSync(join(base,'project','queue.mjs'),'utf8'),/queue.some/);a.equal(readFileSync(join(base,'project','status.mjs'),'utf8'),before['status.mjs']);a(child.kill('SIGKILL'));a.equal(await ended,'SIGKILL');
+ const child=spawn(process.execPath,['--input-type=module','-e',source,base,path,check],{stdio:['ignore','ignore','pipe']});let stderr='';child.stderr.on('data',c=>stderr+=c);const ended=new Promise((r,j)=>{child.once('exit',(_,signal)=>r(signal));child.once('error',j)});ended.catch(()=>{});
+ try{
+ const runDir=join(base,'private','project-runs','draft-media');
+ await waitForCommittedInterruption(child,runDir,{diagnostic:()=>stderr});
+ a.match(readFileSync(join(base,'project','queue.mjs'),'utf8'),/queue.some/);a.equal(readFileSync(join(base,'project','status.mjs'),'utf8'),before['status.mjs']);a(child.kill('SIGKILL'));a.equal(await ended,'SIGKILL');
  const human=before['status.mjs'].replace('Original','Human approved caption');writeFileSync(join(base,'project','status.mjs'),human);
  const result=await runProject(base,path,check,{resume:true});a.equal(result.ok,true);a.match(result.output.output,/PASS: independent/);a.match(readFileSync(join(base,'project','status.mjs'),'utf8'),/Human approved caption/);
  const log=readFileSync(join(runDir,'events.jsonl'),'utf8').trim().split('\n').map(JSON.parse);a.equal(log.filter(e=>e.action==='verified write').length,2);a(log.some(e=>e.action==='already captured'&&e.step==='dedupe'));
  const {openStore}=await import('../app/store.mjs');const s=openStore(base);try{const r=s.previewFeature(goal.id);a.equal(r.status,'ready');a.equal(s.confirm(r.id).status,'verified');a.equal(readFileSync(join(base,'project','queue.mjs'),'utf8'),before['queue.mjs']);a.equal(readFileSync(join(base,'project','status.mjs'),'utf8'),human);}finally{s.close()}
  if(process.env.DEXREWIND_BLIND_EVIDENCE){mkdirSync(process.env.DEXREWIND_BLIND_EVIDENCE,{recursive:true});for(const f of ['events.jsonl','result.json','checkpoint.json','omega-trace.jsonl'])writeFileSync(join(process.env.DEXREWIND_BLIND_EVIDENCE,f),readFileSync(join(runDir,f)));writeFileSync(join(process.env.DEXREWIND_BLIND_EVIDENCE,'baseline-failure.txt'),baseline.stderr);writeFileSync(join(process.env.DEXREWIND_BLIND_EVIDENCE,'verdict.json'),JSON.stringify({planner:'scripted provider, not live LLM',executedRuntime:'real Omega SDK',actualKill:'SIGKILL',verifiedWrites:2,repeatWrites:0,independentTests:true,baselineVerifierExit:baseline.status,afterVerifierExit:result.output.exitCode,rewindPreservedCaption:true,traceId:result.traceId},null,2));}
+ }finally{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await ended.catch(()=>{})}}
 });
