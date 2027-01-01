@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, copyFileSync, exis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { setTimeout as wait } from 'node:timers/promises';
+import {waitForCommittedInterruption} from '../app/interruption.mjs';
 import { strict as assert } from 'node:assert';
 import { validateProposal, readProjectSnapshot } from '../app/engineering-planner.mjs';
 import { runProject } from '../app/project-workflow.mjs';
@@ -51,15 +51,9 @@ try {
   log('02 PLAN REVIEWED | exact captured proposal validated against original files');
   const work='import {runProject} from '+JSON.stringify(new URL('../app/project-workflow.mjs',import.meta.url).href)+';await runProject(process.argv[1],process.argv[2],process.argv[3],{interruptAfter:"edit-1"});';
   child=spawn(process.execPath,['--input-type=module','-e',work,base,planFile,checker],{stdio:['ignore','ignore','ignore'],env:safeEnv});
-  ended=new Promise((resolve,reject)=>{child.once('exit',(code,signal)=>{finished=true;resolve({code,signal});});child.once('error',reject);});
+  ended=new Promise((resolve,reject)=>{child.once('exit',(code,signal)=>{finished=true;resolve({code,signal});});child.once('error',reject);});ended.catch(()=>{});
   const runDir=join(base,'private','project-runs',plan.id);
-  const ready=join(runDir,'interrupt-ready');
-  for(let i=0;i<400&&!existsSync(ready);i++){
-    assert(!finished,'Child ended before committed interruption marker');
-    await wait(50);
-  }
-  assert(existsSync(ready),'No committed interruption marker');
-  assert(existsSync(join(runDir,'checkpoint.json')),'No durable checkpoint');
+  await waitForCommittedInterruption(child,runDir);
   assert.equal(readProject('queue.mjs'),review.preview[0].after);
   assert.equal(readProject('report.mjs'),baseline['report.mjs']);
   assert(child.kill('SIGKILL'),'Failed to kill worker');
